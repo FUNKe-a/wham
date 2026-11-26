@@ -1,5 +1,9 @@
-find_package(BISON REQUIRED)
+find_package(BISON 3.6 REQUIRED)
 find_package(FLEX REQUIRED)
+
+if(NOT CMAKE_BUILD_TYPE)
+	set(CMAKE_BUILD_TYPE Release)
+endif()
 
 bison_target(parser
 	grammar/wham_parse.y
@@ -7,29 +11,31 @@ bison_target(parser
 	DEFINES_FILE
 		${bin_dir}/wham_parse.tab.hpp
 )
-flex_target(scanner 
+flex_target(scanner
 	grammar/wham_scan.l
 	${bin_dir}/wham_scan.cpp
 )
 add_flex_bison_dependency(scanner parser)
 
-add_library(grammar)
+add_library(grammar STATIC)
 target_sources(grammar
 	PRIVATE
 		${FLEX_scanner_OUTPUTS}
 		${BISON_parser_OUTPUT_SOURCE}
 	PUBLIC
 		FILE_SET HEADERS
-		BASE_DIRS ${bin_dir}
+		BASE_DIRS ${bin_dir} ${CMAKE_CURRENT_SOURCE_DIR}/src
 		FILES
 			${BISON_parser_OUTPUT_HEADER}
-			${FLEX_parser_OUTPUT_HEADER}
+			${FLEX_scanner_OUTPUT_HEADER}
+			src/wham_ast.hpp
 )
 
 add_executable(compiler)
 target_sources(compiler
 	PRIVATE
 		src/main.cpp
+		src/wham_interp.cpp
 )
 target_link_libraries(compiler
 	PRIVATE

@@ -1,0 +1,12 @@
+struct point { 
+    int x, 
+    int y 
+} 
+ 
+func main() { 
+    point xy { 
+        x: 3 
+        y: 5 
+    } 
+    <~ echo ${xy.x} 
+}
