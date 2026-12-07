@@ -1,0 +1,189 @@
+// Fibonacci iteratyviai (failai)
+// Skaito užklausas iš fib.in, atsakymus rašo į fib.out (abu - darbiniame aplanke).
+//   SEKA a b - F(a) F(a+1) ... F(b), atskirti tarpais
+//   SUMA a b - F(a) + F(a+1) + ... + F(b)
+// Netinkamos užklausos atsakymas - KLAIDA, kitos apdorojamos toliau.
+
+const int MAX_N = 100
+const int MAX_K = 25
+
+// skaitmens reikšmė arba -1, jei tai ne skaitmuo
+func digit(byte c) int {
+    return match c {
+        48 => 0
+        49 => 1
+        50 => 2
+        51 => 3
+        52 => 4
+        53 => 5
+        54 => 6
+        55 => 7
+        56 => 8
+        57 => 9
+        _ => -1
+    }
+}
+
+// ar simbolis yra tarpas, tabuliacija ar \r
+func is_space(byte c) bool {
+    return c == 32 || c == 9 || c == 13
+}
+
+// teksto ilgis
+func length(string s) int {
+    int n = 0
+    for s[n:] != "" {
+        n++
+    }
+    return n
+}
+
+// neneigiamas sveikasis skaičius iš teksto arba -1, jei tekstas netinkamas
+func parse_nat(string s) int {
+    int n = length(s)
+    if n == 0 || n > 9 {
+        return -1
+    }
+    int value = 0
+    for int i = 0; i < n; i++ {
+        int d = digit(s[i])
+        if d < 0 {
+            return -1
+        }
+        value = value * 10 + d
+    }
+    return value
+}
+
+// k-toji (nuo 0) teksto eilutė; "" jei tokios nėra
+func line_at(string text, int k) string {
+    int n = length(text)
+    int line = 0
+    int start = 0
+    for int i = 0; i < n; i++ {
+        if text[i] == 10 {
+            if line == k {
+                return text[start:i]
+            }
+            line++
+            start = i + 1
+        }
+    }
+    if line == k {
+        return text[start:n]
+    }
+    return ""
+}
+
+// kiek žodžių (atskirtų tarpais) yra eilutėje
+func word_count(string s) int {
+    int n = length(s)
+    int count = 0
+    bool in_word = false
+    for int i = 0; i < n; i++ {
+        if is_space(s[i]) {
+            in_word = false
+        } else if !in_word {
+            in_word = true
+            count++
+        }
+    }
+    return count
+}
+
+// k-tasis (nuo 0) eilutės žodis; "" jei tokio nėra
+func word_at(string s, int k) string {
+    int n = length(s)
+    int index = -1
+    int i = 0
+    for i < n {
+        if is_space(s[i]) {
+            i++
+            continue
+        }
+        int start = i
+        for i < n && !is_space(s[i]) {
+            i++
+        }
+        index++
+        if index == k {
+            return s[start:i]
+        }
+    }
+    return ""
+}
+
+// F(k), skaičiuojama ciklu
+func fib(int k) int {
+    int a = 0
+    int b = 1
+    for int i = 0; i < k; i++ {
+        int next = a + b
+        a = b
+        b = next
+    }
+    return a
+}
+
+// vienos užklausos atsakymas
+func answer(string query) string {
+    if word_count(query) != 3 {
+        return "KLAIDA"
+    }
+    string command = word_at(query, 0)
+    int a = parse_nat(word_at(query, 1))
+    int b = parse_nat(word_at(query, 2))
+    if a < 0 || b < 0 || a > b || b > MAX_K {
+        return "KLAIDA"
+    }
+
+    if command == "SEKA" {
+        string out = ""
+        for int k = a; k <= b; k++ {
+            int f = fib(k)
+            if k > a {
+                out = out + " "
+            }
+            out = out + "${f}"
+        }
+        return out
+    }
+    if command == "SUMA" {
+        int sum = 0
+        for int k = a; k <= b; k++ {
+            sum += fib(k)
+        }
+        return "${sum}"
+    }
+    return "KLAIDA"
+}
+
+func main() {
+    cmdResponse input <~= cat fib.in
+    if input.code != 0 {
+        <~ echo "klaida: nepavyko perskaityti fib.in" >&2
+        <~ echo KLAIDA > fib.out
+        return
+    }
+    string text = input.stdout
+
+    // pirmoje eilutėje - užklausų skaičius N
+    string first = line_at(text, 0)
+    int count = -1
+    if word_count(first) == 1 {
+        count = parse_nat(word_at(first, 0))
+    }
+    if count < 1 || count > MAX_N {
+        <~ echo KLAIDA > fib.out
+        return
+    }
+
+    string out = ""
+    for int q = 1; q <= count; q++ {
+        if q > 1 {
+            out = out + "\n"
+        }
+        out = out + answer(line_at(text, q))
+    }
+    <~ printf '%s\n' "${out}" > fib.out
+}
